@@ -187,8 +187,9 @@ NUM_HOPS=2 CROSS_ATTN_EVERY=1 SKIP_EVERY=0  ...   # 2-hop variant
 ## Included Files
 
 - `train_connectome_jepa.py` — Complete training script (single file, self-contained)
-- `train_seed_1337.log` — Canonical training log (seed 1337)
-- `train_seed_42.log` — Training log (seed 42)
-- `train_seed_7.log` — Training log (seed 7)
+- `train.log` — Canonical training log (600s wallclock cap, 4175 steps, seed 1337)
+- `train_seed_1337.log` — Full training log (seed 1337, 5000 steps uncapped)
+- `train_seed_42.log` — Full training log (seed 42, 5000 steps uncapped)
+- `train_seed_7.log` — Full training log (seed 7, 5000 steps uncapped)
 - `submission.json` — Leaderboard metadata
 - `requirements.txt` — Python dependencies
