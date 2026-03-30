@@ -41,9 +41,9 @@ def train(run_id: str, env_overrides: dict) -> dict:
         "CROSS_ATTN_EVERY": "2",
         "SKIP_EVERY": "2",
         "HEAD_DIM": "128",
-        "NUM_ATTN_HEADS": "1",
+        "NUM_ATTN_HEADS": "4",
         "NUM_CHANNELS": "1",
-        "EMBED_DIM": "512",
+        "EMBED_DIM": "768",
         **env_overrides,
     }
 

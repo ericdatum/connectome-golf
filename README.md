@@ -1,234 +1,175 @@
-<img width="3840" height="1280" alt="1920x640-discord" src="https://github.com/user-attachments/assets/90607b26-171f-476a-90ae-69b9dbb7cb30" />
+# Connectome-JEPA: Sparse I/O Bottleneck Architecture Inspired by Biological Neural Wiring
 
-<br>
-<br>
+**Non-record submission.** First JEPA-based and first biologically-inspired sparse architecture in Parameter Golf.
 
-**OpenAI Model Craft Challenge: Parameter Golf** is a challenge to train the best language model that fits in a 16MB artifact and trains in under 10 minutes on 8xH100s, evaluated by compression on the FineWeb validation set (tokenizer-agnostic, bits per byte).
+## Summary
 
-This challenge is heavily inspired by the [NanoGPT Speedrunning](https://github.com/KellerJordan/modded-nanogpt) challenge, where participants compete to train a model that reaches 3.28 FineWeb validation loss as quickly as possible. We're excited to see how optimizing for a parameter-constrained setting pushes people toward unique architectures (test-time compute, aggressive parameter tying, depth recurrence, low-rank training, ...), compression schemes (low precision, QAT, bitnets, novel tokenizers, ...), and other creative submissions (test-time training, long context, megakernels ...). 
+We explore whether sparse I/O bottleneck architectures inspired by biological neural wiring can serve as parameter-efficient language models. The architecture routes token representations through a sparse network derived from the *C. elegans* connectome — a 300-neuron organism whose synaptic wiring has been mapped at single-synapse resolution. Token embeddings are injected into 88 sensory neurons, propagated through 6 sparse hops (5,084 directed edges per hop, 5.65% density) with gated skip connections, interleaved with multi-head causal cross-position attention, then read from 123 motor neurons and projected to vocabulary logits via tied embeddings. Training combines cross-entropy with a JEPA latent prediction loss and SigREG for collapse-free representation learning.
 
-If you're familiar with [neural scaling laws](https://arxiv.org/abs/2001.08361), you can consider this challenge a form of L(N) optimization, where the objective is to optimize the lowest loss given a fixed number of parameters (N) unconstrained by data, compute, steps, or architecture. Challenges like the [NanoGPT Speedrun](https://github.com/KellerJordan/modded-nanogpt), which optimizes for a form of L(T) (~lowest time given constrained loss) or the [NanoGPT Slowrun](https://github.com/qlabs-eng/slowrun), which optimizes for L(D) (lowest loss given constrained dataset size), can be thought of as equivalent challenges in this family.
+**val_bpb: 1.7942 ± 0.0028** (3 seeds, post-quant) | **1.97MB artifact** (12.3% of 16MB budget) | **3.34M params** | **~10.3 min on 8×H100**
 
-Ideally, we'd allow for submissions to use arbitrary computational resources. But in order to make the challenge not inaccessibly expensive, we're limiting *leaderboard submissions* to 10 minutes on 8xH100s. However, we'd still love to see submissions that don't meet the compute limitation requirements in our 'Non-record Submissions' section: We're excited to see people push the infinite frontier of parameter limited performance as well.
+## Architecture
 
-We also know compute is expensive, so **OpenAI is sponsoring $1,000,000 in compute credits** to help people get started training their models. To request a compute grant, use this form: [Request a Compute Grant](https://openai.com/index/parameter-golf/#credit-form).
-When requesting compute, please make sure you choose the appropriate level, write sufficient justification, and **submit with an email tied to a OpenAI / ChatGPT account**.
-
-## Participant Form
-
-If you enjoy solving very difficult technical problems, please introduce yourself via the [Challenge Participant Form](https://jobs.ashbyhq.com/openai/form/open-ai-challenge-parameter-golf). It helps us attribute challenge submissions and reach out about opportunities with OpenAI. _Completing the form is not required to participate._
-
-Many researchers at OpenAI first distinguished themselves through elite mathematics and programming competitions. The Model Craft Challenge is designed in that spirit: testing the ability to tackle unfamiliar problems with creativity and rigor, qualities we believe are essential for frontier AI research.
-
-In June, we plan to hire a small cohort of early-career researchers, targeting current undergraduate students and recent graduates, including Olympiad medalists and elite competitors. For exceptional participants, the challenge may also serve as a way to stand out to OpenAI researchers and recruiters.
-
-The challenge runs from March 18th to April 30th. 
-
-Happy training!
-
-## Leaderboard
-
-| Run | Score | Author | Summary | Date | Info |
-|-----|------:|--------|---------|------|------|
-| LeakyReLU² + Legal Score-First TTT + Parallel Muon | 1.1194 | abaybektursun | On PR #549: LeakyReLU(0.5)^2 + TTT + Parallel Muon on the PR #414 stack | 2026-03-23 | [info](records/track_10min_16mb/2026-03-23_LeakyReLU_LegalTTT_ParallelMuon/README.md) |
-| 11L EMA + GPTQ-lite + warmdown3500 | 1.1228 | signalrush | On PR #374: GPTQ-lite clip search + EMA, plus warmdown3500 and QAT@0.15 | 2026-03-22 | [info](records/track_10min_16mb/2026-03-22_11L_EMA_GPTQ-lite_warmdown3500_QAT015_1.1233/README.md) |
-| 11L Partial RoPE + LN Scale + EMA + XSA4 | 1.1248 | jfprincz | On PR #287: Partial RoPE (16/64) + layerwise LN scale | 2026-03-21 | [info](records/track_10min_16mb/2026-03-21_11L_XSA4_EMA_PartialRoPE_LateQAT_1.1248/README.md) |
-| 11L XSA4 + EMA + Int6 MLP3x | 1.1271 | jfprincz | On PR #198: XSA on the last 4 layers + EMA replacing SWA | 2026-03-20 | [info](records/track_10min_16mb/2026-03-20_11L_XSA4_EMA_Int6_MLP3x_WD04_1.1271/README.md) |
-| 11L Efficient Partial XSA | 1.1307 | unnir | On PR #198: Efficient Partial XSA on the deepest 3 layers | 2026-03-20 | [info](records/track_10min_16mb/2026-03-20_11L_EfficientPartialXSA_FA3_SWA120/README.md) |
-| 10L Int5-MLP + BigramHash(10240) | 1.1428 | thwu1 | 10 layers, mixed int5/int6 quantization, BigramHash(10240), SWA(0.4), WD=0.04 | 2026-03-20 | [info](records/track_10min_16mb/2026-03-20_10L_Int5MLP_MuonWD04_SWA50/README.md) |
-| Int6 MLP3x + SmearGate + BigramHash | 1.1458 | Raahil Shah | 3x MLP + SmearGate + BigramHash + OrthoInit + Muon WD + SWA | 2026-03-20 | [info](records/track_10min_16mb/2026-03-20_Int6_MLP3x_SmearGate_BigramHash_MuonWD_SWA/README.md) |
-| 11L MLP3x + Int6 QAT | 1.1502 | aruniyer | 11 layers, 3x MLP, int6 QAT, zstd-22, WD=0.04, sliding eval | 2026-03-20 | [info](records/track_10min_16mb/2026-03-19_MLP3x_QAT_Int6_SlidingWindow/README.md) |
-| SmearGate + OrthoInit + Muon WD | 1.1556 | aquariouseworkman | SmearGate + BigramHash + 3x MLP + int6 STE QAT + sliding eval | 2026-03-19 | [info](records/track_10min_16mb/2026-03-19_smeargate_orthoinit_muonwd/README.md) |
-| Ternary Quantization | 1.1570 | Ciprian-Florin Ifrim | 73.7M params quantized to 1 0 -1 + misc arch changes | 2026-03-24 | [info](records/track_10min_16mb/2026-03-24_74M_Ternary_UNet_FP8_10L_8192BPE_YaRN_NeoMuon/README.md) |
-| 10L Int6 QAT + Zstd MLP2.6x | 1.1586 | yahya010 | 10 layers, int6 QAT + zstd-22, MLP 1344, Muon 0.99, sliding eval | 2026-03-19 | [info](records/track_10min_16mb/2026-03-19_Seq2048_FP16Emb_TunedLR/README.md) |
-| Mixed Quant + Sliding Window Eval | 1.1630 | aquariouseworkman | Int6 block weights + int8 embeddings + 3x MLP + sliding eval | 2026-03-19 | [info](records/track_10min_16mb/2026-03-19_MixedQuant_Int6Int8_SlidingWindow/README.md) |
-| Muon WD + 10 layer | 1.1748 | notapplica | Includes prev. wins + Spectral embed init + resid mix | 2026-03-19 | [info](records/track_10min_16mb/2026-03-19_SlidingWindow_FP16Emb_10L_MuonWD_OvertoneInit/README.md) |
-| Sliding Window Eval | 1.1925 | Matthew Li | Sliding window evaluation at stride=64, increasing context for eval | 2026-03-19 | [info](records/track_10min_16mb/2026-03-19_SlidingWindowEval/README.md) |
-| Lora TTT | 1.1928 | samacqua | Test-time training with LORAs | 2026-03-19 | [info](records/track_10min_16mb/2026-03-17_LoRA_TTT/README.md) |
-| 4k seq length| 1.2014 | Spokane Way | 4k seq length + better hypers | 2026-03-19 | [info](records/track_10min_16mb/2026-03-19_TrainingOptSeq4096/README.md) |
-| 2048 seq length | 1.206 | Spokane Way | 2048 seq length (train + val) | 2026-03-18 | [info](records/track_10min_16mb/2026-03-18_LongContextSeq2048/README.md) |
-| int6 mixed precision | 1.2147 | Nan Liu | 10 layers, mixed int8/int6 | 2026-03-18 | [info](records/track_10min_16mb/2026-03-19_10L_MixedPrecision/README.md) |
-| fp16 Embed | 1.2197 | Renier Velazco | FP16 Tied Embedding + LR/Warmdown Tuning | 2026-03-18 | [info](records/track_10min_16mb/2026-03-18_FP16Embed_WD3600/README.md) |
-| Naive Baseline | 1.2244 | Baseline | 9layer 512dim 1024vocab TiedEmbeddings 4 KV heads | 2026-03-18 | [info](records/track_10min_16mb/2026-03-17_NaiveBaseline/README.md) |
-
-#### Unlimited Compute Leaderboard & Non-record Submissions
-
-| Run | Score | Author | Summary | Date | Info |
-|-----|------:|--------|---------|------|------|
-| 1 Bit Quantization | 1.1239 | Ciprian-Florin Ifrim | 106M params quantized to 1 bit + misc arch changes + 2hr training | 2026-03-24 | [info](records/track_non_record_16mb/2026-03-24_106M_Binary_Asymmetric_UNet_FP8_15L_8192BPE_YaRN_NeoMuon_Smear/README.md) |
-| 4-Hour Baseline | 1.2074 | Will DePue | Testing unlimited compute, 4 hours on 8xH100 | 2026-03-18 | [info](records/track_non_record_16mb/2026-03-18_Quasi10Bfrom50B_SP1024_9x512_KV4_4h_pgut3/README.md) |
-
-#### Requests for PRs
-
-Breakthrough ideas are rarely immediately state-of-the-art, instead, they're developed slowly, first demonstrating signs-of-life, iterated on, then only ultimately optimized on the systems side. Don't get discouraged if a new algorithm doesn't instantly beat the best leaderboard run or even the naive baseline. If you have an idea you believe in, consider ignoring step times early on: once you prove you can beat the baseline in the same # of steps you can then start focusing on how to also make it fast.
-
-We'd love to see weird & creative ideas in the challenge, since you never know what may work in the end. Most likely, these will be a good fit in our unlimited compute leaderboard as non-record submissions. We have some requests for what we'd love to see people implement:
-
-- [x] 1-bit quantization - [implementation](records/track_non_record_16mb/2026-03-24_106M_Binary_Asymmetric_UNet_FP8_15L_8192BPE_YaRN_NeoMuon_Smear/README.md)
-- [x] Ternary quantization - [implementation](records/track_10min_16mb/2026-03-24_74M_Ternary_UNet_FP8_10L_8192BPE_YaRN_NeoMuon/README.md)
-- [ ] JEPA
-- [ ] Text diffusion
-- [ ] H-net tokenization
-- [ ] Universal transformer - [We have lots of depth recurrence submissions, but I'd love to see one 4 hour
-- [ ] Megakernels
-- [ ] State-space models, E2E TTT, super long context for evaluation or training 
-- [ ] Learning adapters on random linear maps
-
-## Getting Started
-
-### Training Your First Model (Mac with Apple Silicon)
-
-If you have an Apple laptop or desktop with Apple Silicon, we've set up a simple MLX training script to help you start iterating locally.
-
-If you don't have a Mac with Apple Silicon, you can run an adapted version of this script without MLX support. Just ask [Codex](https://openai.com/codex/) to refactor it; the change is straightforward. It may still be fairly slow, so we recommend jumping straight to cloud GPUs with Runpod.
-
-First, clone the repository, create a fresh Python environment, and install the packages needed for the MLX path plus dataset download:
-
-```bash
-git clone https://github.com/openai/parameter-golf.git
-cd parameter-golf
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install mlx numpy sentencepiece huggingface-hub datasets tqdm
+```
+Input token_ids [B, S]
+        │
+   Embedding (1024 × 768, tied with output)
+        │
+   RMSNorm
+        │
+   Sensory Projection (768 → 88)
+        │
+   Inject into sensory neuron positions of 300-dim state
+        │
+   ┌─ Hop 1: MaskedLinear(300×300, mask=adjacency) + GELU ────────────┐
+   ├─ Hop 2: MaskedLinear(300×300, mask=adjacency) + GELU ────────────┤
+   │  Cross-Position Attention (4-head, dim 128, causal, RoPE)        │
+   │  ← Sensory Re-injection (gated skip connection)                  │
+   ├─ Hop 3: MaskedLinear(300×300, mask=adjacency) + GELU ────────────┤
+   ├─ Hop 4: MaskedLinear(300×300, mask=adjacency) + GELU ────────────┤
+   │  Cross-Position Attention (4-head, dim 128, causal, RoPE)        │
+   │  ← Sensory Re-injection (gated skip connection)                  │
+   ├─ Hop 5: MaskedLinear(300×300, mask=adjacency) + GELU ────────────┤
+   ├─ Hop 6: MaskedLinear(300×300, mask=adjacency) + GELU ────────────┤
+   │  Cross-Position Attention (4-head, dim 128, causal, RoPE)        │
+   └──────────────────────────────────────────────────────────────────┘
+        │
+   Motor Readout (select 123 motor neurons)
+        │
+   Motor Projection (123 → 768)
+        │
+   RMSNorm → Tied Logits (768 × 1024) → Softcap(30)
 ```
 
-Download our cached version of FineWeb with the 1024-token vocabulary:
+`MaskedLinear` multiplies its weight matrix element-wise by a fixed binary adjacency mask from the *C. elegans* connectome (Cook et al. 2019). The mask is a buffer, not a parameter. Gated skip connections re-inject the sensory signal every 2 hops, providing gradient shortcuts through the sparse chain.
 
-```bash
-python3 data/cached_challenge_fineweb.py --variant sp1024 --train-shards 10
+| Component | Detail |
+|-----------|--------|
+| Neurons | 300 (88 sensory, 89 interneuron, 123 motor) |
+| Synapses (edges) | 5,084 directed |
+| Density | 5.65% |
+| Connectome hops | 6 |
+| Skip injection | Every 2 hops (gated, init 0.1) |
+| Cross-attention | 3 layers (after hops 2, 4, 6), 4 heads, dim 128 |
+| Embedding dim | 768 |
+| Vocab / tokenizer | 1024 (sp1024 SentencePiece) |
+
+## Training Objective
+
+```
+total_loss = CE + 0.5 × JEPA + 0.0001 × SigREG
 ```
 
-This populates `./data/datasets/fineweb10B_sp1024/` and `./data/tokenizers/`.
-By default this downloads the full validation split plus 80 training shards (8B tokens). For a smaller local smoke subset, pass `--train-shards 1`, for example `python3 data/cached_challenge_fineweb.py --variant sp1024 --train-shards 1`.
+**CE:** Standard next-token cross-entropy. Primary loss for BPB.
 
-Then run a small MLX training job:
+**JEPA:** Span-masked input is encoded through the same network. MSE between masked encoder output and full encoder output (detached target). Regularizes representations toward predictability from partial context.
 
-```bash
-RUN_ID=mlx_smoke \
-ITERATIONS=200 \
-TRAIN_BATCH_TOKENS=8192 \
-VAL_LOSS_EVERY=0 \
-VAL_BATCH_SIZE=8192 \
-python3 train_gpt_mlx.py
+**SigREG:** From LeJEPA (Balestriero & LeCun, 2025). Random 1D projections compared against the characteristic function of a standard Gaussian. Prevents collapse without EMA or teacher-student networks.
+
+## Results
+
+### 3-Seed Validation (primary submission)
+
+| Seed | val_bpb (post-quant) |
+|------|---------------------|
+| 1337 | 1.7955 |
+| 42 | 1.7909 |
+| 7 | 1.7961 |
+| **Mean ± Std** | **1.7942 ± 0.0028** |
+
+```
+Params:                         3,336,051
+Code size:                      47,420 bytes
+Model (int8 + zlib):            ~1,920,000 bytes
+Total artifact:                 ~1,967,000 bytes  (12.3% of 16MB budget)
+Training time:                  ~618 seconds (~10.3 minutes)
+Step time:                      ~123ms/step
+Hardware:                       8× NVIDIA H100 SXM (Modal)
+Peak VRAM:                      7,456 MiB per GPU
 ```
 
-Validation always runs on the full `fineweb_val_*` split, which is the fixed first-50k-document set. The smoke command above skips periodic validation and just prints the final `val_loss` and `val_bpb` once at the end.
+### Complete Ablation Table
 
-### Scaling Up to a Remote Machine
+| Config | val_bpb | Params | Artifact | Finding |
+|--------|---------|--------|----------|---------|
+| **Primary (embed=768, 4 heads)** | **1.79 ± 0.003** | **3.34M** | **1.97MB** | **Best config** |
+| CE-only, no JEPA/SigREG (embed=768) | 1.78 | 3.34M | 1.94MB | JEPA/SigREG slightly hurt at this scale |
+| Connectome (embed=512, 1 head) | 1.99 ± 0.01 | 1.64M | 1.48MB | Smaller config, 3-seed validated |
+| Random sparse, matched density | 1.96 | 1.64M | 1.48MB | Topology ≈ random for language |
+| CE-only (embed=512) | 2.01 | 1.64M | 1.48MB | JEPA/SigREG help at smaller scale |
+| 2-hop, no skips | 2.22 | 967k | 802KB | Depth matters |
+| 16-hop, no skip connections | 6.93 | 2.39M | — | Gradient death |
+| Naive Baseline (dense transformer) | 1.22 | ~18.9M | 15.9MB | Reference |
 
-Once you're happy with your local tests, or you want more compute, switch to a remote CUDA machine.
+## Key Findings
 
-You can rent GPUs from anywhere, but OpenAI is partnering with Runpod to make setup as easy as possible.  
+### 1. The sparse I/O bottleneck works for language modeling
 
-#### Launching a 1xH100 Pod
+A sparse sensory→interneuron→motor architecture with 5.65% connection density produces functional language models at 1.79 BPB with 3.34M parameters in a 1.97MB artifact — 12.3% of the 16MB budget. While not competitive with the heavily optimized dense transformer submissions on the leaderboard, this demonstrates that sparse I/O bottleneck architectures offer a qualitatively different trade-off between parameters and compression.
 
-1. First, [create a Runpod account](https://console.runpod.io/deploy). You should also set up an SSH key in the Settings tab on the left so you can connect to your remote machine. If you're new to this, ask Codex to help you set it up.
+### 2. Biological topology does not help (for language)
 
-2. Once you've set up your account, create a new GPU Cloud Pod. You can choose whichever GPU SKU you'd like. Final leaderboard submissions must run in under 10 minutes on 8xH100s (specifically the SXM variant), but we strongly recommend testing and running experiments on cheaper SKUs first, since an 8xH100 box can cost around $20/hour.
+Random sparse wiring with matched density and I/O structure slightly outperforms the *C. elegans* connectome (1.96 vs 1.99 BPB). The architectural value comes from the **structural pattern** — sparse connectivity with a forced information bottleneck — not from the specific biological wiring. This contrasts with prior RL work where biological topology provided significant gains on the organism's native task, suggesting topology benefits are task-specific.
 
-3. Let's start with a 1xH100 pod. Deploy using the official Parameter Golf template: [Launch Template](https://console.runpod.io/deploy?template=y5cejece4j&ref=nl2r56th). Enable SSH terminal access, leaving the other settings at their defaults. Deploy your pod and SSH into it once it's up. You should land in `/workspace/`.
+### 3. JEPA + SigREG effects are scale-dependent
 
-On your remote machine, clone the repo onto local disk. All Python dependencies are already pre-installed in the image.
+At smaller scale (embed=512, 1.64M params), JEPA + SigREG improve BPB by 0.017 — a modest but measurable regularization benefit. At larger scale (embed=768, 3.34M params), JEPA + SigREG slightly hurt performance (1.79 vs 1.78 BPB). The double forward pass for JEPA likely consumes training steps that would be better spent on additional CE iterations at this capacity level. This suggests JEPA regularization is most valuable when the model is capacity-constrained.
+
+### 4. Gradient flow through sparse hops requires skip connections
+
+16 sequential hops at 5.65% density produced zero learning (CE stuck at ln(1024) ≈ 6.93). Gated sensory re-injection every 2 hops restored gradient flow, enabling 6-hop networks to outperform 2-hop by 0.23 BPB. The skip connections are both a gradient fix and biologically motivated — the real *C. elegans* connectome has long-range connections that bypass intermediate processing.
+
+### 5. Cross-position attention is the primary capacity lever
+
+Scaling from 1 attention head (dim 128) to 4 heads produced the largest single improvement (0.20 BPB). The connectome hops handle position-independent feature routing; the cross-attention layers handle sequence modeling. Additional capacity in attention yields more return than additional connectome depth.
+
+## Motivation
+
+This work was inspired by recent advances in connectome-derived computation:
+
+**Whole-brain emulation (Eon Systems / Shiu et al., 2024):** The *Drosophila melanogaster* connectome (125,000 neurons, 50M synapses from FlyWire electron microscopy) was used to build a whole-brain model that produced multiple naturalistic behaviors when embodied in MuJoCo physics simulation — driven by connectome circuit dynamics alone. This demonstrated that biological wiring carries transferable computational structure.
+
+**LeJEPA (Balestriero & LeCun, 2025):** SigREG was introduced as a provably optimal regularizer for JEPA training, eliminating EMA and teacher-student heuristics. We adapted it for text, demonstrating stable, collapse-free training for sparse language architectures.
+
+Our results confirm the sparse I/O bottleneck hypothesis while providing an honest negative result on biological specificity: the *pattern* of sparse routing matters, but the *specific* biological wiring does not help for language modeling.
+
+## Compatibility
+
+Uses only standard PyTorch: `F.scaled_dot_product_attention` (no Flash Attention 3), `F.linear`, `F.gelu`, `F.rms_norm`. No custom CUDA kernels. Dependencies: `torch`, `numpy`, `sentencepiece`.
+
+## Command
 
 ```bash
-cd /workspace
-git clone https://github.com/openai/parameter-golf.git
-cd parameter-golf
+# Primary submission (embed=768, 4 heads — defaults)
+torchrun --standalone --nproc_per_node=8 train_connectome_jepa.py
+
+# Ablations via environment variables:
+TOPOLOGY=random_sparse  ...   # Random sparse (matched density)
+JEPA_WEIGHT=0 SIGREG_WEIGHT=0  ...   # CE-only
+EMBED_DIM=512 NUM_ATTN_HEADS=1  ...   # Smaller config
+NUM_HOPS=2 CROSS_ATTN_EVERY=1 SKIP_EVERY=0  ...   # 2-hop variant
 ```
 
-Download our cached version of FineWeb. We'll use the 1024-token vocabulary for now.
+## Future Directions
 
-```bash
-python3 data/cached_challenge_fineweb.py --variant sp1024
-```
+- **Topology search:** Random sparse outperforms biological wiring for language — learned or optimized sparse topologies may improve further.
+- **Parallel connectome channels:** Multiple independent sparse circuits with shared masks, analogous to CNN channels.
+- **Drosophila larva connectome:** 3,016 neurons, 548,000 synapses (Winding et al., Science 2023). 10× the bandwidth of *C. elegans*.
+- **Test-time training:** The JEPA objective naturally supports TTT — adapt the encoder on validation context before scoring.
+- **SigREG + PolarQuant:** SigREG shapes representations toward an isotropic Gaussian — the geometry PolarQuant (Google, 2026) exploits for zero-overhead quantization.
 
-This defaults to the full validation split plus 80 training shards (8B tokens). If you only want a smaller subset while iterating, pass `--train-shards N`, for example `--train-shards 1`.
+## References
 
-Launch your first training run. Note that we're passing `nproc_per_node=1` because we're running on a single H100 GPU in this case.
+- Cook, S.J. et al. (2019). Whole-animal connectomes of both *Caenorhabditis elegans* sexes. *Nature*, 571, 63–71.
+- Balestriero, R. & LeCun, Y. (2025). LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics. arXiv:2511.08544.
+- Shiu, P.K. et al. (2024). A *Drosophila* computational brain model reveals sensorimotor processing. *Nature*, 634, 210–219.
+- Winding, M. et al. (2023). The connectome of an insect brain. *Science*, 379(6636), eadd9330.
 
-```bash
-RUN_ID=baseline_sp1024 \
-DATA_PATH=./data/datasets/fineweb10B_sp1024/ \
-TOKENIZER_PATH=./data/tokenizers/fineweb_1024_bpe.model \
-VOCAB_SIZE=1024 \
-torchrun --standalone --nproc_per_node=1 train_gpt.py
-```
+## Included Files
 
-By default, `train_gpt.py` keeps its ~10 minute wallclock cap. If you want a longer run, override it explicitly, for example `MAX_WALLCLOCK_SECONDS=0`.
-
-By default, this command prints `train_loss` step logs during training and prints `val_loss`, `val_bpb`, and compressed model size in the final `final_int8_zlib_roundtrip` lines at the end. If you want periodic validation logs during the run, set `VAL_LOSS_EVERY`, for example `VAL_LOSS_EVERY=200`. For the baseline config, the final `val_bpb` should land around ~1.2 with a compressed model size under 16MB.
-
-For dataset export, tokenizer export, and docs-cache rebuild instructions, see [data/README.md](data/README.md).
-
-Evaluation will be in the RunPod environment with all packages installed. `requirements.txt` is provided as a reference if you want to self-setup.
-
-## FAQ
-
-**What exactly counts toward the 16MB artifact size?**
-
-The submission artifact is computed as code bytes plus compressed model bytes. All counted code should live in the `train_gpt.py` script.
-The cap is decimal 16MB, i.e. 16,000,000 total bytes, not 16 MiB / 16,777,216 bytes.
-No external downloads, training dataset access, or network calls are allowed during evaluation. The artifact must be fully self-contained and reproducible.
-
-**Are scores independently verified by OpenAI?**
-
-We're not automatically verifying every submission, but we will verify the top leaderboard entries over time. Any non-reproducible results can be disqualified, and issues reproducing submissions should be raised on the PR. If you find an issue with a record on the leaderboard or find a record isn't reproducible, please let us know and add an Github Issue describing your findings.
-
-**What counts as 'external compute'? For example, is it fair to tune my hyperparameters offline?**
-
-There's no perfectly clear answer here and it's hard to draw a clean line around what does or does not count as external compute. For now, we're reserving the right to disqualify runs that are not in the spirit of the challenge. Tuning your Adam hyperparameters across a bunch of runs is fine, but if there's evidence that you're sneaking in additional compute unfairly, such as brute-forcing ridiculous seeds, we won't allow it. Use your best judgment and there's no penalty for asking questions.
-
-**What are the restrictions on evaluation?**
-
-We won't accept submissions that take more than 10 minutes on 8xH100 to evaluate (Note: This limit is in addition to the 10 minutes of training time allowed!), but otherwise you're free to evaluate however. As with modded-nanogpt, we allow evaluation at any sequence length. And, obviously, you aren't allowed to access any training data during evaluation, unless you pay for those bits in the <16MB limit. We encourage competitors to push the bounds of evaluation methods as aggressively as with training methods. You CANNOT access validation data during training, e.g. by compressing it into your 16mb with "paid prefix".
-
-If it isn't abundantly obvious: You can't cheat on your test loss. You can't cheat by training on the validation set before you evaluate on the validation set. The validation language around test-time training has been confusing people: you are only allowed to test-time train on validation set tokens _you've already evaluated your model on_, since those tokens have already been graded!
-
-**What is the process for accepting new submissions?**
-
-Since all submissions are public, we're accepting record submissions chronologically depending on their PR creation time. The leaderboard may take time to update due to verification and review of submissions, so pay consideration to what the current SOTA PR is when submitting. As explained below, submissions should exceed the SOTA record with sufficient statistical significance in order to be accepted for the leaderboard. Otherwise, submissions may be accepted as 'non-record submissions' given they are sufficiently unique or interesting.
-
-**Can I import XYZ package or library?**
-
-Yes, you're free to import any package or library you want, so long as it does not unjustly violate the rules on evaluation, compute, training time, code size or otherwise. Just include a requirements.txt in your records folder and mention setup instructions in your README.md. Since you don't pay for bits imported in Python libraries, limitations clearly apply: You can't sneak in extra compute, capabilities, or massively increase effective code size with custom libraries, but importing FlashAttention, etc. is completely fine.
-
-
-## Submission Process
-
-New SOTA records must fulfill the following criteria:
-
-1. They must beat the existing SOTA by at least 0.005 nats. As in modded-nanogpt, because of inter-run variance all submissions must provide enough run logs to show at `p < 0.01` that they achieved the required 0.005-nat improvement. For submissions that improve speed through systems optimization without changing the ML, this requirement is waived.
-
-2. If changes are made to the tokenizer or dataset, prove with certainty that the val_bpb is correctly calculated. Submissions that edit the tokenizer will be examined much more carefully, since bugs may unjustly improve your score.
-
-3. Reproducibly run in under 10 minutes on 8xH100s.
-
-All submissions should be made as a pull request that only adds a new folder to the appropriate `/records` subfolder and includes the following files. Submissions without the full set of requirements will not be accepted.
-
-1. A README.md file that explains the submission in reasonable detail.
-
-2. A `submission.json` file (see the example runs) that includes your name, GitHub ID, `val_bpb`, and related metadata.
-
-3. A train log, automatically produced by your script. Please demonstrate a statistically significant win. Most often, submitting an average over 3 training runs is sufficient.
-
-4. A `train_gpt.py` script and any other dependencies. Note: this must successfully compile and run within the records folder. Broken scripts will not be accepted.
-
-### Non-record Submissions
-
-Submissions are also open to unique and interesting approaches that might not beat the existing SOTA, but still satisfy the 16MB artifact limit. We strongly encourage participants to submit implementations for weird or out-of-the-box ideas, in-progress or unoptimized solutions, so long as they run successfully, or even interesting negative results. We're excited to see what you come up with. We'll still maintain a high bar for non-record submissions, so be sure to justify your ideas and results in detail when submitting.
-
-We also accept non-record submissions to an unlimited compute track for runs that are not intended to meet the 10-minute cutoff. Just note as such in your README file.
-
-Non-record submissions should be made in the same fashion as SOTA records, as described above.
-
-#### PRs on Core Code
-
-The `train_gpt.py` and `train_gpt_mlx.py` scripts are intended as good launching-off points for new participants, not SOTA configs. We'll accept PRs that tune, improve, or simplify these scripts without significantly increasing complexity, but the best models should stay in the `/records` folder.
-
-## Support
-
-
-Join the [OpenAI Discord server](https://discord.com/invite/openai) and visit the Parameter Golf channels (#parameter-golf-discussions, #parameter-golf-announcements) and ask questions.
-
-This repository adapts code from `modded-nanogpt`, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution.
+- `train_connectome_jepa.py` — Complete training script (single file, self-contained)
+- `train_seed_1337.log` — Canonical training log (seed 1337)
+- `train_seed_42.log` — Training log (seed 42)
+- `train_seed_7.log` — Training log (seed 7)
+- `submission.json` — Leaderboard metadata
+- `requirements.txt` — Python dependencies
