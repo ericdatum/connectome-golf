@@ -82,7 +82,7 @@ Params:                         3,336,051
 Code size:                      47,420 bytes
 Model (int8 + zlib):            ~1,920,000 bytes
 Total artifact:                 ~1,967,000 bytes  (12.3% of 16MB budget)
-Training time:                  ~618 seconds (~10.3 minutes)
+Training time:                  600 seconds (10 minutes, wallclock-capped)
 Step time:                      ~123ms/step
 Hardware:                       8× NVIDIA H100 SXM (Modal)
 Peak VRAM:                      7,456 MiB per GPU
@@ -168,8 +168,9 @@ NUM_HOPS=2 CROSS_ATTN_EVERY=1 SKIP_EVERY=0  ...   # 2-hop variant
 ## Included Files
 
 - `train_connectome_jepa.py` — Complete training script (single file, self-contained)
-- `train_seed_1337.log` — Canonical training log (seed 1337)
-- `train_seed_42.log` — Training log (seed 42)
-- `train_seed_7.log` — Training log (seed 7)
+- `train_canonical_600s.log` — Canonical training log (600s wallclock cap, 4175 steps)
+- `train_seed_1337.log` — Full training log (seed 1337, 5000 steps)
+- `train_seed_42.log` — Full training log (seed 42, 5000 steps)
+- `train_seed_7.log` — Full training log (seed 7, 5000 steps)
 - `submission.json` — Leaderboard metadata
 - `requirements.txt` — Python dependencies

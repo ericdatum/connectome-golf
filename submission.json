@@ -1,6 +1,6 @@
 {
     "name": "Connectome-JEPA",
-    "author": "Eric (DrillSense / DATUM)",
+    "author": "Eric B.",
     "github_id": "ericdatum",
     "date": "2026-03-30",
     "track": "non_record_16mb",
@@ -12,8 +12,8 @@
     "model_bytes": 1920530,
     "code_bytes": 47420,
     "params": 3336051,
-    "training_time_seconds": 618,
-    "training_steps": 5000,
+    "training_time_seconds": 600,
+    "training_steps": 4175,
     "hardware": "8x H100 SXM (Modal)",
     "summary": "Sparse I/O bottleneck architecture inspired by C. elegans connectome (300 neurons, 5084 synapses). 6 sparse hops with gated skip connections, 4-head cross-position attention, JEPA + SigREG training. First JEPA and first biologically-inspired architecture submission. 1.97MB artifact (12.3% of budget). Ablations show sparse I/O bottleneck matters but biological topology does not help for language.",
     "architecture": {
