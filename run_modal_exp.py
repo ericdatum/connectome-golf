@@ -52,41 +52,50 @@ def train(run_id: str, env_overrides: dict) -> dict:
         cwd="/opt/pg", env=env, capture_output=True, text=True,
     )
 
-    stdout = result.stdout
-    stderr = result.stderr
-    lines = stdout.split("\n")
+    stdout = result.stdout or ""
+    stderr = result.stderr or ""
+
+    log_file = f"/opt/pg/logs/{run_id}.txt"
+    log_content = ""
+    if os.path.exists(log_file):
+        with open(log_file) as f:
+            log_content = f.read()
+
+    all_output = stdout + "\n" + log_content
+    lines = all_output.split("\n")
 
     summary = {}
     for line in lines:
-        if "model_params:" in line:
-            try:
-                summary["params"] = int(line.split("model_params:")[1].split()[0])
-            except (ValueError, IndexError):
-                pass
-        if line.startswith("step:1000/1000") and "val_loss" not in line:
+        if line.startswith("model_params:"):
+            try: summary["params"] = int(line.split("model_params:")[1].split()[0])
+            except (ValueError, IndexError): pass
+        if line.startswith("step:") and "val_loss" not in line and "ce:" in line:
             parts = line.split()
             for p in parts:
                 if p.startswith("ce:"):
-                    summary["train_ce"] = float(p[3:])
+                    try: summary["train_ce"] = float(p[3:])
+                    except ValueError: pass
                 if p.startswith("step_avg:"):
-                    summary["step_ms"] = float(p[9:].rstrip("ms"))
-        if "final_int8_zlib_roundtrip " in line and "exact" not in line:
+                    try: summary["step_ms"] = float(p[9:].rstrip("ms"))
+                    except ValueError: pass
+        if line.startswith("final_int8_zlib_roundtrip "):
             parts = line.split()
             for p in parts:
                 if p.startswith("val_loss:"):
-                    summary["val_loss"] = float(p[9:])
+                    try: summary["val_loss"] = float(p[9:])
+                    except ValueError: pass
                 if p.startswith("val_bpb:"):
-                    summary["val_bpb"] = float(p[8:])
-        if "final_int8_zlib_roundtrip_exact" in line:
+                    try: summary["val_bpb"] = float(p[8:])
+                    except ValueError: pass
+        if line.startswith("final_int8_zlib_roundtrip_exact"):
             parts = line.split()
             for p in parts:
                 if p.startswith("val_bpb:"):
-                    summary["val_bpb_exact"] = float(p[8:])
-        if "Total submission size int8+zlib:" in line:
-            try:
-                summary["artifact_bytes"] = int(line.split(":")[1].strip().split()[0])
-            except (ValueError, IndexError):
-                pass
+                    try: summary["val_bpb_exact"] = float(p[8:])
+                    except ValueError: pass
+        if line.startswith("Total submission size int8+zlib:"):
+            try: summary["artifact_bytes"] = int(line.split(":")[1].strip().split()[0])
+            except (ValueError, IndexError): pass
 
     summary["exit_code"] = result.returncode
     summary["run_id"] = run_id
@@ -99,12 +108,12 @@ def train(run_id: str, env_overrides: dict) -> dict:
 
 
 @app.local_entrypoint()
-def main():
-    run_id = sys.argv[1] if len(sys.argv) > 1 else "test"
+def main(run_id: str = "test", env_str: str = ""):
     env = {}
-    for arg in sys.argv[2:]:
-        k, v = arg.split("=", 1)
-        env[k] = v
+    if env_str:
+        for pair in env_str.split(","):
+            k, v = pair.split("=", 1)
+            env[k] = v
     result = train.remote(run_id, env)
     for k, v in sorted(result.items()):
         if k != "error":
